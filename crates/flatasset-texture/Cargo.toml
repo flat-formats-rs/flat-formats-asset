@@ -37,3 +37,7 @@ hot-reload = ["std", "dep:arc-swap"]
 [[bench]]
 name = "tex_decode_bench"
 harness = false
+
+[[bench]]
+name = "bc1_ab"
+harness = false
