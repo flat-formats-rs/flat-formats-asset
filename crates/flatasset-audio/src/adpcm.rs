@@ -37,7 +37,7 @@ impl AdpcmState {
     /// Implemented with 100% branchless ALU and bitmask operations for maximum IPC.
     #[inline(always)]
     pub fn decode_nibble(&mut self, nibble: u8) -> i16 {
-        let step_idx = (self.step_index.clamp(0, 88) as usize).min(88);
+        let step_idx = self.step_index.clamp(0, 88) as usize;
         let step = STEP_SIZE_TABLE[step_idx] as i32;
 
         // Branchless difference equation: diff = step * (nibble + 0.5) / 4
@@ -109,23 +109,21 @@ pub fn decode_adpcm_to_pcm16(
     state: &mut AdpcmState,
     out_pcm: &mut [i16],
 ) -> usize {
-    let mut out_idx = 0;
-    for &byte in adpcm_data {
-        if out_idx >= out_pcm.len() {
-            break;
-        }
-        let low_nibble = byte & 0x0F;
-        out_pcm[out_idx] = state.decode_nibble(low_nibble);
-        out_idx += 1;
+    let full_bytes = adpcm_data.len().min(out_pcm.len() / 2);
+    let src = &adpcm_data[..full_bytes];
+    let dst = &mut out_pcm[..full_bytes * 2];
 
-        if out_idx >= out_pcm.len() {
-            break;
-        }
-        let high_nibble = (byte >> 4) & 0x0F;
-        out_pcm[out_idx] = state.decode_nibble(high_nibble);
-        out_idx += 1;
+    for (&byte, pair) in src.iter().zip(dst.chunks_exact_mut(2)) {
+        pair[0] = state.decode_nibble(byte & 0x0F);
+        pair[1] = state.decode_nibble((byte >> 4) & 0x0F);
     }
-    out_idx
+
+    let mut written = full_bytes * 2;
+    if written < out_pcm.len() && full_bytes < adpcm_data.len() {
+        out_pcm[written] = state.decode_nibble(adpcm_data[full_bytes] & 0x0F);
+        written += 1;
+    }
+    written
 }
 
 /// Encodes 16-bit PCM samples into compressed IMA-ADPCM bytes without heap allocations.
