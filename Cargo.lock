@@ -454,7 +454,7 @@ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
 name = "flatasset-audio"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "criterion",
  "thiserror",
@@ -463,7 +463,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "blake3",
  "criterion",
@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-mesh"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "arc-swap",
  "criterion",
@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-texture"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "arc-swap",
  "criterion",
@@ -526,6 +526,7 @@ dependencies = [
  "narrow-ptr",
  "odd-int",
  "proptest",
+ "rayon",
  "silicon-kit",
  "tempfile",
  "thiserror",
@@ -534,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-world"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "blake3",
  "criterion",
@@ -550,8 +551,8 @@ dependencies = [
 
 [[package]]
 name = "flatdemo-core"
-version = "0.2.1"
-source = "git+https://github.com/flat-formats-rs/flat-formats-demo.git?branch=dev#d6aa3045c53e95a0cb7b4515b335c2836784f1d4"
+version = "0.3.0"
+source = "git+https://github.com/flat-formats-rs/flat-formats-demo.git?branch=dev#f6c5ef07f0e49e34f8bf5de7f3d6649784a3f6a3"
 dependencies = [
  "blake3",
  "narrow-ptr",

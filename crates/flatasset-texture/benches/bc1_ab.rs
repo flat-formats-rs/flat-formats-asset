@@ -2,7 +2,9 @@ use core::hint::black_box;
 use criterion::{criterion_group, criterion_main, Criterion, Throughput};
 #[cfg(target_arch = "x86_64")]
 use flatasset_texture::bc1::encode_bc1_block_avx2;
-use flatasset_texture::bc1::encode_bc1_block_scalar;
+use flatasset_texture::bc1::{
+    encode_bc1_block_scalar, encode_rgba_to_bc1_dma, encode_rgba_to_bc1_dma_serial,
+};
 
 fn generate_blocks(count: usize) -> Vec<[[u8; 4]; 16]> {
     let mut seed = 0xCAFE_BABE_DEAD_BEEFu64;
@@ -51,6 +53,39 @@ fn bench_bc1_ab(c: &mut Criterion) {
     }
 
     group.finish();
+
+    let w = 1024u32;
+    let h = 1024u32;
+    let mut seed = 0x0123_4567_89AB_CDEFu64;
+    let mut pixels = vec![0u8; (w * h * 4) as usize];
+    for px in pixels.chunks_exact_mut(4) {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        px[0] = (seed >> 33) as u8;
+        px[1] = (seed >> 41) as u8;
+        px[2] = (seed >> 49) as u8;
+        px[3] = 255;
+    }
+
+    let mut par_group = c.benchmark_group("BC1_DMA_1024x1024_65536_blocks");
+    par_group.throughput(Throughput::Elements(((w / 4) * (h / 4)) as u64));
+
+    par_group.bench_function("serial_avx2", |b| {
+        b.iter(|| {
+            let (out, pitch, rows) =
+                encode_rgba_to_bc1_dma_serial(black_box(w), black_box(h), black_box(&pixels));
+            black_box((out.len(), pitch, rows))
+        });
+    });
+
+    par_group.bench_function("parallel_rayon_avx2", |b| {
+        b.iter(|| {
+            let (out, pitch, rows) =
+                encode_rgba_to_bc1_dma(black_box(w), black_box(h), black_box(&pixels));
+            black_box((out.len(), pitch, rows))
+        });
+    });
+
+    par_group.finish();
 }
 
 criterion_group!(benches, bench_bc1_ab);
