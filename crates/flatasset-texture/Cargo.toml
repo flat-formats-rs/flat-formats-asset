@@ -20,6 +20,7 @@ zerocopy = { workspace = true }
 memmap2 = { workspace = true, optional = true }
 thiserror = { workspace = true }
 arc-swap = { workspace = true, optional = true }
+rayon = { workspace = true, optional = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
@@ -28,11 +29,12 @@ proptest = { workspace = true }
 tempfile = { workspace = true }
 
 [features]
-default = ["std", "mmap", "compiler"]
+default = ["std", "mmap", "compiler", "parallel"]
 std = []
 mmap = ["std", "dep:memmap2"]
 compiler = ["std"]
 hot-reload = ["std", "dep:arc-swap"]
+parallel = ["std", "dep:rayon"]
 
 [[bench]]
 name = "tex_decode_bench"

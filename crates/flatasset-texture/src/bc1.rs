@@ -279,8 +279,40 @@ pub fn encode_bc1_block(block_rgba: &[[u8; 4]; 16]) -> [u8; 8] {
     encode_bc1_block_scalar(block_rgba)
 }
 
-/// Encodes an uncompressed RGBA8 2D image into 256-byte aligned BC1 rows.
-pub fn encode_rgba_to_bc1_dma(
+#[inline]
+fn encode_bc1_row(
+    by: u32,
+    blocks_x: u32,
+    width: u32,
+    height: u32,
+    rgba_pixels: &[u8],
+    row_out: &mut [u8],
+) {
+    for bx in 0..blocks_x {
+        let mut block = [[0u8; 4]; 16];
+        for py in 0..4 {
+            let y = (by * 4 + py).min(height - 1);
+            for px in 0..4 {
+                let x = (bx * 4 + px).min(width - 1);
+                let pixel_idx = ((y * width + x) * 4) as usize;
+                if pixel_idx + 4 <= rgba_pixels.len() {
+                    block[(py * 4 + px) as usize] = [
+                        rgba_pixels[pixel_idx],
+                        rgba_pixels[pixel_idx + 1],
+                        rgba_pixels[pixel_idx + 2],
+                        rgba_pixels[pixel_idx + 3],
+                    ];
+                }
+            }
+        }
+        let encoded_block = encode_bc1_block(&block);
+        let block_offset = (bx * 8) as usize;
+        row_out[block_offset..block_offset + 8].copy_from_slice(&encoded_block);
+    }
+}
+
+/// Single-threaded reference BC1 DMA image encoder (preserved for A/B benchmarking and parity tests).
+pub fn encode_rgba_to_bc1_dma_serial(
     width: u32,
     height: u32,
     rgba_pixels: &[u8],
@@ -296,27 +328,61 @@ pub fn encode_rgba_to_bc1_dma(
 
     for by in 0..blocks_y {
         let row_start = (by * aligned_pitch) as usize;
-        for bx in 0..blocks_x {
-            let mut block = [[0u8; 4]; 16];
-            for py in 0..4 {
-                let y = (by * 4 + py).min(height - 1);
-                for px in 0..4 {
-                    let x = (bx * 4 + px).min(width - 1);
-                    let pixel_idx = ((y * width + x) * 4) as usize;
-                    if pixel_idx + 4 <= rgba_pixels.len() {
-                        block[(py * 4 + px) as usize] = [
-                            rgba_pixels[pixel_idx],
-                            rgba_pixels[pixel_idx + 1],
-                            rgba_pixels[pixel_idx + 2],
-                            rgba_pixels[pixel_idx + 3],
-                        ];
-                    }
-                }
-            }
-            let encoded_block = encode_bc1_block(&block);
-            let block_offset = row_start + (bx * 8) as usize;
-            out_buffer[block_offset..block_offset + 8].copy_from_slice(&encoded_block);
-        }
+        let row_end = row_start + aligned_pitch as usize;
+        encode_bc1_row(
+            by,
+            blocks_x,
+            width,
+            height,
+            rgba_pixels,
+            &mut out_buffer[row_start..row_end],
+        );
+    }
+
+    (out_buffer, aligned_pitch, blocks_y as u16)
+}
+
+/// Encodes an uncompressed RGBA8 2D image into 256-byte aligned BC1 rows.
+///
+/// Automatically parallelizes across block rows via `rayon` when the `parallel` feature is
+/// enabled and the texture contains at least 4,096 blocks (e.g. `>= 256x256`).
+pub fn encode_rgba_to_bc1_dma(
+    width: u32,
+    height: u32,
+    rgba_pixels: &[u8],
+) -> (alloc::vec::Vec<u8>, u32, u16) {
+    let blocks_x = width.div_ceil(4);
+    let blocks_y = height.div_ceil(4);
+
+    let logical_pitch = blocks_x * 8; // 8 bytes per 4x4 block
+    let aligned_pitch = (logical_pitch + 255) & !255; // 256-byte row pitch requirement
+    let total_bytes = (aligned_pitch * blocks_y) as usize;
+
+    let mut out_buffer = alloc::vec![0u8; total_bytes];
+
+    #[cfg(feature = "parallel")]
+    if (blocks_x as usize) * (blocks_y as usize) >= 4096 {
+        use rayon::prelude::*;
+        out_buffer
+            .par_chunks_mut(aligned_pitch as usize)
+            .enumerate()
+            .for_each(|(by, row_out)| {
+                encode_bc1_row(by as u32, blocks_x, width, height, rgba_pixels, row_out);
+            });
+        return (out_buffer, aligned_pitch, blocks_y as u16);
+    }
+
+    for by in 0..blocks_y {
+        let row_start = (by * aligned_pitch) as usize;
+        let row_end = row_start + aligned_pitch as usize;
+        encode_bc1_row(
+            by,
+            blocks_x,
+            width,
+            height,
+            rgba_pixels,
+            &mut out_buffer[row_start..row_end],
+        );
     }
 
     (out_buffer, aligned_pitch, blocks_y as u16)
@@ -361,5 +427,26 @@ mod tests {
             let v = unsafe { encode_bc1_block_avx2(&block) };
             assert_eq!(v, s, "BC1 AVX2 mismatch at block {b}");
         }
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn test_bc1_parallel_matches_serial_512x512() {
+        let w = 512u32;
+        let h = 512u32;
+        let mut seed = 0xDEAD_BEEF_CAFE_BABEu64;
+        let mut pixels = alloc::vec![0u8; (w * h * 4) as usize];
+        for px in pixels.chunks_exact_mut(4) {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            px[0] = (seed >> 33) as u8;
+            px[1] = (seed >> 41) as u8;
+            px[2] = (seed >> 49) as u8;
+            px[3] = 255;
+        }
+        let (serial_buf, sp, sh) = encode_rgba_to_bc1_dma_serial(w, h, &pixels);
+        let (par_buf, pp, ph) = encode_rgba_to_bc1_dma(w, h, &pixels);
+        assert_eq!(sp, pp);
+        assert_eq!(sh, ph);
+        assert_eq!(serial_buf, par_buf);
     }
 }
