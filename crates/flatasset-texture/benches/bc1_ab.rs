@@ -1,6 +1,8 @@
 use core::hint::black_box;
 use criterion::{criterion_group, criterion_main, Criterion, Throughput};
-use flatasset_texture::bc1::{encode_bc1_block_avx2, encode_bc1_block_scalar};
+#[cfg(target_arch = "x86_64")]
+use flatasset_texture::bc1::encode_bc1_block_avx2;
+use flatasset_texture::bc1::encode_bc1_block_scalar;
 
 fn generate_blocks(count: usize) -> Vec<[[u8; 4]; 16]> {
     let mut seed = 0xCAFE_BABE_DEAD_BEEFu64;
