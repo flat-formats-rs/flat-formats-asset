@@ -316,7 +316,7 @@ pub fn encode_rgba_to_bc1_dma_serial(
     width: u32,
     height: u32,
     rgba_pixels: &[u8],
-) -> (alloc::vec::Vec<u8>, u32, u16) {
+) -> (align_kit::DmaBuf, u32, u16) {
     let blocks_x = width.div_ceil(4);
     let blocks_y = height.div_ceil(4);
 
@@ -324,7 +324,7 @@ pub fn encode_rgba_to_bc1_dma_serial(
     let aligned_pitch = (logical_pitch + 255) & !255; // 256-byte row pitch requirement
     let total_bytes = (aligned_pitch * blocks_y) as usize;
 
-    let mut out_buffer = alloc::vec![0u8; total_bytes];
+    let mut out_buffer = align_kit::DmaBuf::zeroed(total_bytes);
 
     for by in 0..blocks_y {
         let row_start = (by * aligned_pitch) as usize;
@@ -342,7 +342,8 @@ pub fn encode_rgba_to_bc1_dma_serial(
     (out_buffer, aligned_pitch, blocks_y as u16)
 }
 
-/// Encodes an uncompressed RGBA8 2D image into 256-byte aligned BC1 rows.
+/// Encodes an uncompressed RGBA8 2D image into 256-byte aligned BC1 rows backed by a
+/// 256-byte aligned [`align_kit::DmaBuf`].
 ///
 /// Automatically parallelizes across block rows via `rayon` when the `parallel` feature is
 /// enabled and the texture contains at least 4,096 blocks (e.g. `>= 256x256`).
@@ -350,7 +351,7 @@ pub fn encode_rgba_to_bc1_dma(
     width: u32,
     height: u32,
     rgba_pixels: &[u8],
-) -> (alloc::vec::Vec<u8>, u32, u16) {
+) -> (align_kit::DmaBuf, u32, u16) {
     let blocks_x = width.div_ceil(4);
     let blocks_y = height.div_ceil(4);
 
@@ -358,7 +359,7 @@ pub fn encode_rgba_to_bc1_dma(
     let aligned_pitch = (logical_pitch + 255) & !255; // 256-byte row pitch requirement
     let total_bytes = (aligned_pitch * blocks_y) as usize;
 
-    let mut out_buffer = alloc::vec![0u8; total_bytes];
+    let mut out_buffer = align_kit::DmaBuf::zeroed(total_bytes);
 
     #[cfg(feature = "parallel")]
     if (blocks_x as usize) * (blocks_y as usize) >= 4096 {

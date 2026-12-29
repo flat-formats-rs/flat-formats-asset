@@ -14,6 +14,7 @@ categories = ["graphics", "data-structures", "no-std"]
 
 [dependencies]
 silicon-kit = { workspace = true }
+align-kit = { workspace = true }
 odd-int = { workspace = true }
 narrow-ptr = { workspace = true }
 zerocopy = { workspace = true }

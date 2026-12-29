@@ -244,7 +244,7 @@ pub fn convert_spr_to_flt(bytes: &[u8]) -> Result<Vec<u8>> {
     builder.add_mip(MipInput {
         width: frame.width,
         height: frame.height,
-        dma_bytes: bc1_bytes,
+        dma_bytes: bc1_bytes.to_vec(),
         aligned_row_pitch: row_pitch,
         rows_per_image: rows,
     });
