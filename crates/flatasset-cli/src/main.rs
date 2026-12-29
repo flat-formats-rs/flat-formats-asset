@@ -507,7 +507,7 @@ fn main() -> Result<()> {
                     builder.add_mip(flatasset_texture::MipInput {
                         width,
                         height,
-                        dma_bytes,
+                        dma_bytes: dma_bytes.to_vec(),
                         aligned_row_pitch: aligned_pitch,
                         rows_per_image: rows,
                     });
@@ -576,7 +576,7 @@ fn main() -> Result<()> {
                 builder.add_mip(flatasset_texture::MipInput {
                     width: cubemap_w,
                     height: cubemap_h,
-                    dma_bytes,
+                    dma_bytes: dma_bytes.to_vec(),
                     aligned_row_pitch: aligned_pitch,
                     rows_per_image: rows,
                 });
@@ -681,7 +681,7 @@ fn main() -> Result<()> {
                     tex_builder.add_mip(flatasset_texture::MipInput {
                         width: tex.width,
                         height: tex.height,
-                        dma_bytes: bc1_bytes,
+                        dma_bytes: bc1_bytes.to_vec(),
                         aligned_row_pitch: row_pitch,
                         rows_per_image: rows,
                     });

@@ -18,6 +18,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "align-kit"
+version = "0.1.0"
+source = "git+https://github.com/ulquiorracode/align-kit-rs.git?branch=dev#3c4cec84773c09e00c0fa48950098d98244da1fc"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
 name = "anes"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -454,7 +462,7 @@ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
 name = "flatasset-audio"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "criterion",
  "thiserror",
@@ -463,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -480,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "blake3",
  "criterion",
@@ -499,7 +507,7 @@ dependencies = [
 
 [[package]]
 name = "flatasset-mesh"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "arc-swap",
  "criterion",
@@ -517,8 +525,9 @@ dependencies = [
 
 [[package]]
 name = "flatasset-texture"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
+ "align-kit",
  "arc-swap",
  "criterion",
  "image",
@@ -535,8 +544,9 @@ dependencies = [
 
 [[package]]
 name = "flatasset-world"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
+ "align-kit",
  "blake3",
  "criterion",
  "flatasset-mesh",
@@ -551,8 +561,8 @@ dependencies = [
 
 [[package]]
 name = "flatdemo-core"
-version = "0.3.0"
-source = "git+https://github.com/flat-formats-rs/flat-formats-demo.git?branch=dev#f6c5ef07f0e49e34f8bf5de7f3d6649784a3f6a3"
+version = "0.4.0"
+source = "git+https://github.com/flat-formats-rs/flat-formats-demo.git?branch=dev#6d8a65033b3a93d3e7a7fd945d1ce0dfdbc08db7"
 dependencies = [
  "blake3",
  "narrow-ptr",
@@ -1165,8 +1175,8 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "silicon-kit"
-version = "0.1.1"
-source = "git+https://github.com/ulquiorracode/silicon-kit-rs.git?branch=dev#7fc65640dec4494f933c9a596da924985e4e4c3e"
+version = "0.2.0"
+source = "git+https://github.com/ulquiorracode/silicon-kit-rs.git?branch=dev#c5a766ce482296340ad5b5b9913157670128cba9"
 dependencies = [
  "zerocopy",
 ]

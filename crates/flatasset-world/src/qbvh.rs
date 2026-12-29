@@ -14,7 +14,7 @@ pub const QBVH_EMPTY_CHILD: u32 = 0xFFFF_FFFF;
 pub type CBvh4Node = QBvh4Node;
 
 /// 64-byte SIMD 4-way Quantized BVH Node (Q-BVH4 / C-BVH4).
-#[repr(C)]
+#[repr(C, align(64))]
 #[derive(Debug, Clone, Copy, FromBytes, IntoBytes, KnownLayout, Immutable)]
 pub struct QBvh4Node {
     /// Quantized minimum X coordinates for 4 child bounding boxes.
@@ -35,6 +35,7 @@ pub struct QBvh4Node {
 }
 
 const _: () = assert!(core::mem::size_of::<QBvh4Node>() == 64);
+const _: () = assert!(core::mem::align_of::<QBvh4Node>() == 64);
 
 impl QBvh4Node {
     /// Creates an empty QBvh4Node with all children unassigned.

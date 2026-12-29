@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- **`align-kit` integration across `flatasset-world` and `flatasset-texture`**:
+  - `FlatWorldBuilder::build` now returns a 4096-byte page-aligned `align_kit::PageBuf` and uses `push_zeroes` / `align_to(64)` instead of manual padding math.
+  - Restored **`#[repr(C, align(64))]`** and compile-time `align_of::<QBvh4Node>() == 64` assertion on `QBvh4Node` — zero-copy `zerocopy` casts now pass with guaranteed 64-byte cache-line alignment.
+  - `encode_rgba_to_bc1_dma` and `encode_rgba_to_bc1_dma_serial` now return a 256-byte GPU-aligned `align_kit::DmaBuf`.
+
+### Changed
+
+- Updated `flatdemo-core` dependency requirement from `0.3.0` to `0.4.0`.
+- Bumped workspace and internal `flatasset-*` crate versions from `0.4.0` to `0.5.0`.
+
 ## [0.4.0] - 2026-12-29
 
 ### Performance

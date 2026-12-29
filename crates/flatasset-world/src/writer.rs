@@ -102,8 +102,8 @@ impl FlatWorldBuilder {
         self
     }
 
-    /// Compiles and serializes the complete container to bytes.
-    pub fn build(mut self) -> Vec<u8> {
+    /// Compiles and serializes the complete container into a 4096-byte page-aligned [`align_kit::PageBuf`].
+    pub fn build(mut self) -> align_kit::PageBuf {
         let lump_count = self.lumps.len() as u32;
         let header_and_table_size =
             core::mem::size_of::<FlatWorldHeader>() + (lump_count as usize) * 64;
@@ -155,7 +155,7 @@ impl FlatWorldBuilder {
             _reserved: [0; 8],
         };
 
-        let mut out = Vec::with_capacity(current_offset as usize);
+        let mut out = align_kit::PageBuf::with_capacity(current_offset as usize);
         out.extend_from_slice(header.as_bytes());
 
         for (desc, _) in &self.lumps {
@@ -164,12 +164,9 @@ impl FlatWorldBuilder {
 
         for (desc, payload) in self.lumps {
             let padding_needed = (desc.file_offset as usize).saturating_sub(out.len());
-            out.resize(out.len() + padding_needed, 0);
+            out.push_zeroes(padding_needed);
             out.extend_from_slice(&payload);
-            let align_pad = out.len() % 64;
-            if align_pad != 0 {
-                out.resize(out.len() + (64 - align_pad), 0);
-            }
+            out.align_to(64);
         }
 
         out

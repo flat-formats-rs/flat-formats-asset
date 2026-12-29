@@ -21,26 +21,23 @@ fn test_bc1_encoding_and_flattex_builder_roundtrip() {
 
     let (dma_bytes, aligned_pitch, rows) = encode_rgba_to_bc1_dma(width, height, &rgba);
     assert_eq!(aligned_pitch % 256, 0);
+    assert_eq!(dma_bytes.as_ptr() as usize % 256, 0);
 
     let mut builder =
         FlatTextureBuilder::new_2d(width as u16, height as u16, VkFormat::Bc1RgbUnormBlock);
     builder.add_mip(MipInput {
         width,
         height,
-        dma_bytes,
+        dma_bytes: dma_bytes.to_vec(),
         aligned_row_pitch: aligned_pitch,
         rows_per_image: rows,
     });
 
     let container_bytes = builder.build().expect("build flattex");
 
-    // Standard FlatTexture containers require 32-byte alignment when mounted from memory
-    // (e.g. from mmap or aligned buffer). Wrap in 64-byte aligned storage for test.
-    let mut aligned_vec = Vec::with_capacity(container_bytes.len() + 64);
-    let offset = (64 - (aligned_vec.as_ptr() as usize % 64)) % 64;
-    aligned_vec.resize(offset, 0);
-    aligned_vec.extend_from_slice(&container_bytes);
-    let aligned_slice = &aligned_vec[offset..offset + container_bytes.len()];
+    // Mount directly from a 64-byte aligned `align_kit::CacheLineBuf`.
+    let aligned_buf = align_kit::CacheLineBuf::from_slice(&container_bytes);
+    let aligned_slice = aligned_buf.as_slice();
     assert_eq!(aligned_slice.as_ptr() as usize % 32, 0);
 
     let view = FlatTextureView::new(aligned_slice).expect("mount flattex view");

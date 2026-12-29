@@ -10,6 +10,7 @@ homepage.workspace = true
 
 [dependencies]
 silicon-kit = { workspace = true }
+align-kit = { workspace = true }
 flatasset-mesh = { workspace = true, optional = true }
 flatasset-texture = { workspace = true, optional = true }
 odd-int = { workspace = true }
