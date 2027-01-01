@@ -3,7 +3,10 @@
 //! Stores multiple heterogeneous Flat assets (`.flm`, `.flt`, `.flw`, `.fld`) in a single
 //! contiguous zero-copy container with 64-byte alignment and BLAKE3 integrity.
 
+#[cfg(feature = "std")]
 use crate::identify::identify_flat_asset;
+use alloc::vec::Vec;
+use fuse_kit::{FuseError, StaticFuseU16, StaticFuseU16Buf};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 /// Container magic for FlatBundle: `b"FLTB"` (0x42544C46 in LE)
@@ -155,6 +158,12 @@ impl<'a> FlatBundleView<'a> {
                 count: header.item_count,
             }
         })?;
+        if index_start < core::mem::size_of::<FlatBundleHeader>() {
+            return Err(FlatBundleError::IndexOutOfBounds {
+                offset: header.index_offset,
+                count: header.item_count,
+            });
+        }
         let index_size = count
             .checked_mul(core::mem::size_of::<FlatBundleItemDesc>())
             .ok_or(FlatBundleError::IndexOutOfBounds {
@@ -197,7 +206,10 @@ impl<'a> FlatBundleView<'a> {
             let end = start
                 .checked_add(size)
                 .ok_or_else(|| item_range_error(item, bytes.len()))?;
-            if end > bytes.len() {
+            if start < core::mem::size_of::<FlatBundleHeader>()
+                || end > index_start
+                || end > bytes.len()
+            {
                 return Err(item_range_error(item, bytes.len()));
             }
         }
@@ -252,6 +264,107 @@ impl<'a> FlatBundleView<'a> {
             .ok_or(FlatBundleError::ItemOutOfBounds(index))?;
         Ok((item, self.item_bytes(item)?))
     }
+
+    /// Linear scan lookup by `name_hash` (`O(N)` baseline).
+    #[inline]
+    pub fn find_by_hash_linear(&self, name_hash: u64) -> Option<&'a FlatBundleItemDesc> {
+        self.items.iter().find(|item| item.name_hash == name_hash)
+    }
+
+    /// `O(1)` lookup by `name_hash` backed by a [`FlatBundleFuseIndex`].
+    ///
+    /// Queries the keyless `StaticFuseU16` index to obtain the candidate item slot in 3 XOR reads,
+    /// then verifies `item.name_hash == name_hash` — guaranteeing **0% false positives** and
+    /// **0% false negatives** on arbitrary/untrusted hashes at ~2.38 B/asset.
+    #[inline(always)]
+    pub fn get_by_hash_indexed(
+        &self,
+        index: &FlatBundleFuseIndex<'_>,
+        name_hash: u64,
+    ) -> Option<&'a FlatBundleItemDesc> {
+        let idx = index.query_slot(name_hash) as usize;
+        let item = self.items.get(idx)?;
+        if item.name_hash == name_hash {
+            Some(item)
+        } else {
+            None
+        }
+    }
+}
+
+/// Errors returned while building or mounting a [`FlatBundleFuseIndex`].
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum FlatBundleFuseError {
+    /// Bundle contains more than `u16::MAX` (`65,535`) items.
+    #[error("bundle item count {0} exceeds u16::MAX (65535) for StaticFuseU16 index")]
+    TooManyItems(usize),
+    /// Underlying `fuse-kit` build or container validation error (including duplicate `name_hash`).
+    #[error("fuse-kit error: {0}")]
+    Fuse(#[from] FuseError),
+}
+
+/// Owned, 64-byte cache-line aligned `fuse-kit` static index for a [`FlatBundleView`].
+#[derive(Debug, Clone)]
+pub struct FlatBundleFuseIndexBuf {
+    inner: StaticFuseU16Buf,
+}
+
+impl FlatBundleFuseIndexBuf {
+    /// Compiles an `O(1)` keyless `StaticFuseU16` index over all items in `bundle`.
+    pub fn build(bundle: &FlatBundleView<'_>) -> Result<Self, FlatBundleFuseError> {
+        let items = bundle.items();
+        if items.len() > u16::MAX as usize {
+            return Err(FlatBundleFuseError::TooManyItems(items.len()));
+        }
+        let mut pairs = Vec::with_capacity(items.len());
+        for (idx, item) in items.iter().enumerate() {
+            pairs.push((item.name_hash, idx as u16));
+        }
+        let inner = StaticFuseU16Buf::build(&pairs)?;
+        Ok(Self { inner })
+    }
+
+    /// Returns a zero-copy view over this index.
+    #[inline]
+    pub fn view(&self) -> FlatBundleFuseIndex<'_> {
+        FlatBundleFuseIndex {
+            inner: self.inner.view(),
+        }
+    }
+
+    /// Returns the raw 64-byte aligned serialized index bytes.
+    #[inline]
+    pub fn as_bytes(&self) -> &[u8] {
+        self.inner.as_bytes()
+    }
+}
+
+/// Zero-copy `#![no_std]` view over a serialized `FlatBundle` `StaticFuseU16` index.
+#[derive(Debug, Clone, Copy)]
+pub struct FlatBundleFuseIndex<'a> {
+    inner: StaticFuseU16<'a>,
+}
+
+impl<'a> FlatBundleFuseIndex<'a> {
+    /// Validates and mounts a serialized index buffer in zero-copy mode.
+    #[inline]
+    pub fn from_bytes(bytes: &'a [u8]) -> Result<Self, FlatBundleFuseError> {
+        Ok(Self {
+            inner: StaticFuseU16::from_bytes(bytes)?,
+        })
+    }
+
+    /// Queries the candidate item index (`0..items.len()`) for `name_hash`.
+    #[inline(always)]
+    pub fn query_slot(&self, name_hash: u64) -> u16 {
+        self.inner.query(name_hash)
+    }
+
+    /// Returns the number of indexed assets.
+    #[inline(always)]
+    pub const fn asset_count(&self) -> u64 {
+        self.inner.key_count()
+    }
 }
 
 #[cfg(feature = "std")]
@@ -284,10 +397,13 @@ impl FlatBundleBuilder {
         let (data_to_write, is_compressed, compressed_len) = if compress {
             #[cfg(feature = "zstd")]
             {
-                let compressed =
-                    zstd::bulk::compress(asset_bytes, 3).unwrap_or_else(|_| asset_bytes.to_vec());
-                let c_len = compressed.len();
-                (compressed, 1u32, c_len)
+                match zstd::bulk::compress(asset_bytes, 3) {
+                    Ok(compressed) => {
+                        let c_len = compressed.len();
+                        (compressed, COMPRESSION_ZSTD, c_len)
+                    }
+                    Err(_) => (asset_bytes.to_vec(), COMPRESSION_RAW, asset_bytes.len()),
+                }
             }
             #[cfg(not(feature = "zstd"))]
             {
@@ -376,5 +492,58 @@ impl FlatBundleBuilder {
         }
 
         output
+    }
+}
+
+#[cfg(all(test, feature = "std"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_bundle_fuse_index_zero_fp_and_duplicate_rejection() {
+        let mut builder = FlatBundleBuilder::new();
+        let payload = [0xABu8; 32];
+        let mut hashes = std::vec::Vec::new();
+        for i in 0..256u64 {
+            let h = i.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xCAFE_BABE;
+            builder.add_asset(h, &payload, false);
+            hashes.push(h);
+        }
+        let bytes = builder.build();
+        let view = FlatBundleView::new(&bytes).unwrap();
+        let index_buf = FlatBundleFuseIndexBuf::build(&view).unwrap();
+        let index = FlatBundleFuseIndex::from_bytes(index_buf.as_bytes()).unwrap();
+        assert_eq!(index.asset_count(), 256);
+
+        // 0% false negatives
+        for &h in &hashes {
+            let desc = view
+                .get_by_hash_indexed(&index, h)
+                .expect("must find bundled asset");
+            assert_eq!(desc.name_hash, h);
+        }
+
+        // 0% false positives across 50,000 unbundled probes
+        let present: std::collections::HashSet<u64> = hashes.into_iter().collect();
+        for p in 0..50_000u64 {
+            let probe = p.wrapping_mul(0xBF58_476D_1CE4_E5B9) ^ 0xDEAD_BEEF;
+            if !present.contains(&probe) {
+                assert!(
+                    view.get_by_hash_indexed(&index, probe).is_none(),
+                    "unexpected false positive for probe 0x{probe:016x}"
+                );
+            }
+        }
+
+        // Duplicate name_hash rejected
+        let mut dup_builder = FlatBundleBuilder::new();
+        dup_builder.add_asset(0x1234, &payload, false);
+        dup_builder.add_asset(0x1234, &payload, false);
+        let dup_bytes = dup_builder.build();
+        let dup_view = FlatBundleView::new(&dup_bytes).unwrap();
+        assert!(matches!(
+            FlatBundleFuseIndexBuf::build(&dup_view),
+            Err(FlatBundleFuseError::Fuse(FuseError::DuplicateKey(0x1234)))
+        ));
     }
 }

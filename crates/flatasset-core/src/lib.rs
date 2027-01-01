@@ -19,9 +19,12 @@ pub mod cas;
 pub mod identify;
 pub mod script;
 
+#[cfg(feature = "std")]
+pub use bundle::FlatBundleBuilder;
 pub use bundle::{
-    FlatBundleBuilder, FlatBundleError, FlatBundleHeader, FlatBundleItemDesc, FlatBundleView,
-    COMPRESSION_ALGO_MASK, COMPRESSION_RAW, COMPRESSION_ZSTD, FLAG_CAS_REFERENCE,
+    FlatBundleError, FlatBundleFuseError, FlatBundleFuseIndex, FlatBundleFuseIndexBuf,
+    FlatBundleHeader, FlatBundleItemDesc, FlatBundleView, COMPRESSION_ALGO_MASK, COMPRESSION_RAW,
+    COMPRESSION_ZSTD, FLAG_CAS_REFERENCE,
 };
 pub use cas::FlatCasPool;
 pub use identify::{identify_flat_asset, FlatAssetKind};
