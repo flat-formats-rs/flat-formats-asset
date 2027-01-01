@@ -20,7 +20,7 @@ dependencies = [
 [[package]]
 name = "align-kit"
 version = "0.1.0"
-source = "git+https://github.com/ulquiorracode/align-kit-rs.git?branch=dev#62f08e5f28f9af7457225d38b30c2151ba3daf22"
+source = "git+https://github.com/ulquiorracode/align-kit-rs.git?tag=v0.1.0#62f08e5f28f9af7457225d38b30c2151ba3daf22"
 dependencies = [
  "zerocopy",
 ]
@@ -498,9 +498,9 @@ dependencies = [
  "flatasset-world",
  "flatdemo-core",
  "fuse-kit",
- "narrow-ptr",
- "odd-int",
- "silicon-kit",
+ "narrow-ptr 0.1.2 (git+https://github.com/ulquiorracode/narrow-ptr-rs.git?tag=v0.1.2)",
+ "odd-int 0.2.0",
+ "silicon-kit 0.4.0",
  "thiserror",
  "zerocopy",
  "zstd",
@@ -515,10 +515,10 @@ dependencies = [
  "gltf",
  "memchr",
  "memmap2",
- "narrow-ptr",
- "odd-int",
+ "narrow-ptr 0.1.2 (git+https://github.com/ulquiorracode/narrow-ptr-rs.git?tag=v0.1.2)",
+ "odd-int 0.2.0",
  "proptest",
- "silicon-kit",
+ "silicon-kit 0.4.0",
  "tempfile",
  "thiserror",
  "zerocopy",
@@ -533,11 +533,11 @@ dependencies = [
  "criterion",
  "image",
  "memmap2",
- "narrow-ptr",
- "odd-int",
+ "narrow-ptr 0.1.2 (git+https://github.com/ulquiorracode/narrow-ptr-rs.git?tag=v0.1.2)",
+ "odd-int 0.2.0",
  "proptest",
  "rayon",
- "silicon-kit",
+ "silicon-kit 0.4.0",
  "tempfile",
  "thiserror",
  "zerocopy",
@@ -552,9 +552,9 @@ dependencies = [
  "criterion",
  "flatasset-mesh",
  "flatasset-texture",
- "narrow-ptr",
- "odd-int",
- "silicon-kit",
+ "narrow-ptr 0.1.2 (git+https://github.com/ulquiorracode/narrow-ptr-rs.git?tag=v0.1.2)",
+ "odd-int 0.2.0",
+ "silicon-kit 0.4.0",
  "thiserror",
  "zerocopy",
  "zstd",
@@ -566,9 +566,9 @@ version = "0.4.0"
 source = "git+https://github.com/flat-formats-rs/flat-formats-demo.git?branch=dev#6d8a65033b3a93d3e7a7fd945d1ce0dfdbc08db7"
 dependencies = [
  "blake3",
- "narrow-ptr",
- "odd-int",
- "silicon-kit",
+ "narrow-ptr 0.1.2 (git+https://github.com/ulquiorracode/narrow-ptr-rs.git?branch=dev)",
+ "odd-int 0.1.1",
+ "silicon-kit 0.2.0",
  "thiserror",
  "zerocopy",
  "zstd",
@@ -593,10 +593,11 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "fuse-kit"
-version = "0.1.0"
-source = "git+https://github.com/ulquiorracode/fuse-kit-rs.git?branch=dev#e93f76810ce1f6ec7ad62ca35928eeec8f7c7295"
+version = "0.2.0"
+source = "git+https://github.com/ulquiorracode/fuse-kit-rs.git?tag=v0.2.0#def9f623788a1ea526a3838dae4e9e1cbb242397"
 dependencies = [
  "align-kit",
+ "silicon-kit 0.4.0",
 ]
 
 [[package]]
@@ -853,9 +854,18 @@ dependencies = [
 [[package]]
 name = "narrow-ptr"
 version = "0.1.2"
+source = "git+https://github.com/ulquiorracode/narrow-ptr-rs.git?tag=v0.1.2#e63a93bea807a1665af323769b69a37ada3ab51f"
+dependencies = [
+ "odd-int 0.1.1",
+ "zerocopy",
+]
+
+[[package]]
+name = "narrow-ptr"
+version = "0.1.2"
 source = "git+https://github.com/ulquiorracode/narrow-ptr-rs.git?branch=dev#c1bab9965817354b0e6718a7f0336e07e0f94efd"
 dependencies = [
- "odd-int",
+ "odd-int 0.1.1",
  "zerocopy",
 ]
 
@@ -872,6 +882,15 @@ dependencies = [
 name = "odd-int"
 version = "0.1.1"
 source = "git+https://github.com/ulquiorracode/odd-int-rs.git?branch=dev#0fcb76b8abbae0c0bbca49974d572cccadf6dd51"
+dependencies = [
+ "paste",
+ "zerocopy",
+]
+
+[[package]]
+name = "odd-int"
+version = "0.2.0"
+source = "git+https://github.com/ulquiorracode/odd-int-rs.git?tag=v0.2.0#43a5e1898deacf9d0473ab903b187d5f9ef479df"
 dependencies = [
  "paste",
  "zerocopy",
@@ -1186,6 +1205,14 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 name = "silicon-kit"
 version = "0.2.0"
 source = "git+https://github.com/ulquiorracode/silicon-kit-rs.git?branch=dev#c5a766ce482296340ad5b5b9913157670128cba9"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
+name = "silicon-kit"
+version = "0.4.0"
+source = "git+https://github.com/ulquiorracode/silicon-kit-rs.git?tag=v0.4.0#c7fd361717331a8d90cbf23c352c33708b856819"
 dependencies = [
  "zerocopy",
 ]

@@ -26,11 +26,11 @@ flatasset-world = { path = "crates/flatasset-world", version = "0.6.0" }
 flatasset-audio = { path = "crates/flatasset-audio", version = "0.6.0" }
 flatdemo-core = { git = "https://github.com/flat-formats-rs/flat-formats-demo.git", branch = "dev", version = "0.4.0" }
 
-align-kit = { git = "https://github.com/ulquiorracode/align-kit-rs.git", branch = "dev", default-features = false, features = ["alloc", "zerocopy"] }
-fuse-kit = { git = "https://github.com/ulquiorracode/fuse-kit-rs.git", branch = "dev", default-features = false, features = ["alloc"] }
-silicon-kit = { git = "https://github.com/ulquiorracode/silicon-kit-rs.git", branch = "dev", default-features = false, features = ["bits", "snorm", "f16c", "zerocopy", "streaming"] }
-odd-int = { git = "https://github.com/ulquiorracode/odd-int-rs.git", branch = "dev", default-features = false, features = ["zerocopy"] }
-narrow-ptr = { git = "https://github.com/ulquiorracode/narrow-ptr-rs.git", branch = "dev", default-features = false, features = ["odd-int", "zerocopy"] }
+align-kit = { git = "https://github.com/ulquiorracode/align-kit-rs.git", tag = "v0.1.0", default-features = false, features = ["alloc", "zerocopy"] }
+fuse-kit = { git = "https://github.com/ulquiorracode/fuse-kit-rs.git", tag = "v0.2.0", default-features = false, features = ["alloc"] }
+silicon-kit = { git = "https://github.com/ulquiorracode/silicon-kit-rs.git", tag = "v0.4.0", default-features = false, features = ["bits", "snorm", "f16c", "zerocopy", "streaming"] }
+odd-int = { git = "https://github.com/ulquiorracode/odd-int-rs.git", tag = "v0.2.0", default-features = false, features = ["zerocopy"] }
+narrow-ptr = { git = "https://github.com/ulquiorracode/narrow-ptr-rs.git", tag = "v0.1.2", default-features = false, features = ["odd-int", "zerocopy"] }
 
 zerocopy = { version = "0.8.63", features = ["derive"] }
 blake3 = "1.8.7"
