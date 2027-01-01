@@ -10,7 +10,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.85.0"
 authors = ["Ulquiorra <ulquiorra@antigravity.dev>"]
@@ -19,14 +19,15 @@ repository = "https://github.com/flat-formats-rs/flat-formats-asset"
 homepage = "https://github.com/flat-formats-rs/flat-formats-asset"
 
 [workspace.dependencies]
-flatasset-core = { path = "crates/flatasset-core", version = "0.5.0" }
-flatasset-mesh = { path = "crates/flatasset-mesh", version = "0.5.0" }
-flatasset-texture = { path = "crates/flatasset-texture", version = "0.5.0" }
-flatasset-world = { path = "crates/flatasset-world", version = "0.5.0" }
-flatasset-audio = { path = "crates/flatasset-audio", version = "0.5.0" }
+flatasset-core = { path = "crates/flatasset-core", version = "0.6.0" }
+flatasset-mesh = { path = "crates/flatasset-mesh", version = "0.6.0" }
+flatasset-texture = { path = "crates/flatasset-texture", version = "0.6.0" }
+flatasset-world = { path = "crates/flatasset-world", version = "0.6.0" }
+flatasset-audio = { path = "crates/flatasset-audio", version = "0.6.0" }
 flatdemo-core = { git = "https://github.com/flat-formats-rs/flat-formats-demo.git", branch = "dev", version = "0.4.0" }
 
 align-kit = { git = "https://github.com/ulquiorracode/align-kit-rs.git", branch = "dev", default-features = false, features = ["alloc", "zerocopy"] }
+fuse-kit = { git = "https://github.com/ulquiorracode/fuse-kit-rs.git", branch = "dev", default-features = false, features = ["alloc"] }
 silicon-kit = { git = "https://github.com/ulquiorracode/silicon-kit-rs.git", branch = "dev", default-features = false, features = ["bits", "snorm", "f16c", "zerocopy", "streaming"] }
 odd-int = { git = "https://github.com/ulquiorracode/odd-int-rs.git", branch = "dev", default-features = false, features = ["zerocopy"] }
 narrow-ptr = { git = "https://github.com/ulquiorracode/narrow-ptr-rs.git", branch = "dev", default-features = false, features = ["odd-int", "zerocopy"] }

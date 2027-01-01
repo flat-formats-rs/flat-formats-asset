@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- **`fuse-kit` `O(1)` Bundle Index (`flatasset-core::bundle`)**: added `FlatBundleFuseIndexBuf`, zero-copy `#![no_std]` `FlatBundleFuseIndex`, `FlatBundleView::find_by_hash_linear`, and `FlatBundleView::get_by_hash_indexed` (keyless `StaticFuseU16` + `item.name_hash == name_hash` verification guaranteeing **0% false positives** and **0% false negatives**).
+  - Criterion A/B (`bundle_lookup_ab.rs`, 4,096 queries, 50% hit / 50% miss):
+    - `N = 1,024` (`2,880 B`, `2.81 B/asset`): `fuse-kit` **`19.76 µs`** (`207.3 Melem/s`) vs `HashMap` `38.83 µs` (**1.97× faster**) vs linear scan `2,140.3 µs` (**108.3× faster**).
+    - `N = 8,192` (`21,568 B`, `2.63 B/asset`): `fuse-kit` **`30.87 µs`** (`132.7 Melem/s`) vs `HashMap` `39.81 µs` (**1.29× faster**) vs linear scan `16,457 µs` (**533.1× faster**).
+- Bumped workspace and internal `flatasset-*` crate versions from `0.5.0` to `0.6.0`.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

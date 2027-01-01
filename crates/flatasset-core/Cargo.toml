@@ -15,6 +15,7 @@ flatasset-world = { workspace = true }
 flatasset-audio = { workspace = true }
 flatdemo-core = { workspace = true }
 silicon-kit = { workspace = true }
+fuse-kit = { workspace = true }
 odd-int = { workspace = true }
 narrow-ptr = { workspace = true }
 zerocopy = { workspace = true }
@@ -33,4 +34,8 @@ criterion = { workspace = true }
 
 [[bench]]
 name = "bundle_bench"
+harness = false
+
+[[bench]]
+name = "bundle_lookup_ab"
 harness = false
